@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120f1a">
+  <title>VFX Lab · Coin Drop</title>
+  <link rel="stylesheet" href="lab.css">
+  <script defer src="../loot.js"></script>
+  <script defer src="../bat.js"></script>
+  <script defer src="../waves.js"></script>
+  <script defer src="../combat.js"></script>
+  <script defer src="artwork.js"></script>
+  <script defer src="effects.js"></script>
+  <script defer src="lab.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="identity"><span class="mark" aria-hidden="true">✦</span><div><span class="brand">COIN DROP</span><h1>VFX Lab</h1></div></div>
+  <div class="actions"><button id="save">Save preset</button><button id="export" class="primary">↓ Export JSON</button></div>
+</header>
+<main>
+  <div class="workspace">
+    <section class="preview card" aria-labelledby="preview-title">
+      <div class="card-heading">
+        <h2 id="preview-title"><span class="live"></span> Live preview</h2>
+        <button id="pause" aria-pressed="false">Pause</button>
+      </div>
+      <div class="stage" id="stage">
+        <figure id="original-panel"><figcaption>Original</figcaption><canvas id="original" width="160" height="120" aria-label="Original sprite"></canvas></figure>
+        <figure><figcaption>Enhanced</figcaption><canvas id="enhanced" width="160" height="120" aria-label="Sprite with effects"></canvas></figure>
+      </div>
+      <div class="toolbar">
+        <div class="modes" role="group" aria-label="Preview mode"><button id="compare" aria-pressed="true">Compare</button><button id="solo" aria-pressed="false">Enhanced</button></div>
+        <label class="check"><input id="pixel" type="checkbox" checked> Pixel snap</label>
+        <button id="impact" class="accent">✦ Trigger impact</button>
+      </div>
+    </section>
+    <section class="library card" aria-labelledby="library-title">
+      <div class="card-heading"><h2 id="library-title">Sprite library</h2><span class="muted" id="sprite-count"></span></div>
+      <div id="sprites" class="sprites"></div>
+    </section>
+    <section class="settings card" aria-labelledby="settings-title">
+      <div class="card-heading"><h2 id="settings-title">Effects</h2><button id="reset-all">Reset all</button></div>
+      <div class="categories" id="categories" role="group" aria-label="Effect categories"></div>
+      <div id="controls"></div>
+      <div class="preset">
+        <h3>Saved presets</h3>
+        <div class="preset-row"><select id="presets" aria-label="Saved presets"></select><button id="load">Load</button></div>
+      </div>
+    </section>
+  </div>
+  <p id="status" role="status"></p>
+</main>
+<dialog id="save-dialog">
+  <form id="save-form">
+    <h2>Save preset</h2>
+    <label for="preset-name">Preset name</label>
+    <input id="preset-name" required maxlength="64" autocomplete="off">
+    <div class="actions"><button id="cancel-save" type="button">Cancel</button><button class="primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+</body>
+</html>
