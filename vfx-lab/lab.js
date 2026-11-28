@@ -156,7 +156,7 @@ byId('pixel').addEventListener('change', event => {
   needsDraw = true;
 });
 byId('impact').addEventListener('click', () => {
-  if (!config.effects.explosion.enabled && !config.effects.flash.enabled) {
+  if (!['explosion', 'flash', 'dissolve'].some(id => config.effects[id].enabled)) {
     config.effects.flash.enabled = true;
     if (category === 'Animation') renderControls();
   }

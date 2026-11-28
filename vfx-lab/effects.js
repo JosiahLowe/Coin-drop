@@ -38,15 +38,25 @@ const groups = {
   Lighting: {
     light: ['Directional light', { color: tint('#fff0c9'), strength: strength(58), angle: slider('Angle (°)', 315, 0, 360) }],
     glow: ['Glow', { color: tint('#ac63ff'), strength: strength(70), radius: slider('Radius', 12, 1, 24) }],
+    ring: ['Pulse ring', {
+      color: tint('#a6eaff'), strength: strength(80), speed: speed(.85),
+      radius: slider('Outer radius', 34, 12, 48), thickness: slider('Thickness', 2, 1, 6)
+    }],
     shadow: ['Shadow', { color: tint('#0b0712'), strength: strength(60), x: slider('Horizontal offset', 4, -20, 20), y: slider('Vertical offset', 6, -20, 20), radius: slider('Softness', 5, 0, 18) }],
     reflection: ['Metallic reflection', { color: tint('#fff5dc'), strength: strength(64), speed: speed(), angle: slider('Angle (°)', 32, 0, 360), width: slider('Band width', 7, 1, 24) }]
   },
   Animation: {
     squash: ['Squash & stretch', { strength: strength(24), speed: speed(1.6) }],
     breathe: ['Breathing', { strength: strength(15), speed: speed(.65) }],
+    hover: ['Hover', { height: slider('Travel height', 8, 0, 24), speed: speed(.8) }],
     wobble: ['Wobble', { strength: strength(26), speed: speed(1.15) }],
     trail: ['Motion trails', { color: tint('#ab79ff'), strength: strength(53), count: slider('Copies', 5, 1, 12), speed: speed(), distance: slider('Travel distance', 15, 1, 35), spacing: slider('Trail spacing', .07, .02, .25, .01) }],
-    flash: ['Impact flash', { color: tint('#fff0c9'), strength: strength(90), duration: slider('Duration (s)', .28, .05, 1, .01), repeat: period() }]
+    flash: ['Impact flash', { color: tint('#fff0c9'), strength: strength(90), duration: slider('Duration (s)', .28, .05, 1, .01), repeat: period() }],
+    dissolve: ['Pixel dissolve', {
+      strength: strength(100), duration: slider('Duration (s)', .85, .15, 2, .05),
+      repeat: slider('Repeat (s)', 2.4, 2, 8, .1), scale: slider('Pixel scale', 2, 1, 6),
+      seed: slider('Pattern seed', 42, 0, 999)
+    }]
   }
 };
 const definitions = Object.assign({}, ...Object.values(groups));
@@ -145,7 +155,9 @@ function pose(time, effects) {
   const wobble = oscillate(effects.wobble) * .6;
   const trail = effects.trail;
   const travel = trail.enabled ? Math.sin(time * trail.speed * TAU) * trail.distance : 0;
-  return { x: 80 + travel, y: 60, sx: 1.5 * (1 + squash + breathe), sy: 1.5 * (1 - squash + breathe), wobble };
+  const hover = effects.hover;
+  const lift = hover.enabled ? (1 - Math.cos(time * hover.speed * TAU)) * hover.height / 2 : 0;
+  return { x: 80 + travel, y: 60 - lift, sx: 1.5 * (1 + squash + breathe), sy: 1.5 * (1 - squash + breathe), wobble };
 }
 
 function stamp(ctx, source, transform, snap, dx = 0, dy = 0) {
@@ -209,6 +221,56 @@ function timeSinceImpact(time, impactTime, repeat) {
   return fraction(elapsed / repeat) * repeat;
 }
 
+function pulseRing(ctx, { x, y }, effect, time, snap) {
+  const progress = fraction(time * effect.speed);
+  const radius = effect.speed ? 8 + (effect.radius - 8) * progress : effect.radius;
+  const halfWidth = effect.thickness / 2;
+  ctx.save();
+  ctx.globalAlpha = (1 - progress) * effect.strength / 100;
+  if (snap) {
+    const cx = Math.round(x);
+    const cy = Math.round(y);
+    const outer = (radius + halfWidth) ** 2;
+    const inner = (radius - halfWidth) ** 2;
+    const rows = Math.floor(radius + halfWidth);
+    ctx.fillStyle = effect.color;
+    for (let row = -rows; row <= rows; row++) {
+      const outerX = Math.floor(Math.sqrt(outer - row * row));
+      if (row * row >= inner) {
+        ctx.fillRect(cx - outerX, cy + row, outerX * 2 + 1, 1);
+      } else {
+        const innerX = Math.ceil(Math.sqrt(inner - row * row));
+        const width = outerX - innerX + 1;
+        ctx.fillRect(cx - outerX, cy + row, width, 1);
+        ctx.fillRect(cx + innerX, cy + row, width, 1);
+      }
+    }
+  } else {
+    ctx.strokeStyle = effect.color;
+    ctx.lineWidth = effect.thickness;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function dissolveArt(ctx, effect, time, impactTime) {
+  const progress = timeSinceImpact(time, impactTime, effect.repeat) / effect.duration;
+  if (progress <= 0 || progress >= 1 || effect.strength === 0) return;
+  const amount = Math.min(progress / .7, (1 - progress) / .3) * effect.strength / 100;
+  const { scale, seed } = effect;
+  ctx.save();
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = '#000';
+  for (let y = 0; y < ctx.canvas.height; y += scale) {
+    for (let x = 0; x < ctx.canvas.width; x += scale) {
+      if (noise(x / scale, y / scale, seed) < amount) ctx.fillRect(x, y, scale, scale);
+    }
+  }
+  ctx.restore();
+}
+
 function particles(ctx, id, effect, time, impactTime, effects, snap) {
   const { rate, velocity, gravity, spread, angle, size, life, opacity } = effect;
   const burst = id === 'explosion';
@@ -269,6 +331,8 @@ class EffectsRenderer {
     original.imageSmoothingEnabled = enhanced.imageSmoothingEnabled = !pixelSnap;
     stamp(original, art.canvas, pose(0, defaultsPose), pixelSnap);
 
+    if (effects.dissolve.enabled) dissolveArt(art, effects.dissolve, time, impactTime);
+    if (effects.ring.enabled) pulseRing(enhanced, transform, effects.ring, time, pixelSnap);
     for (const id of ['shadow', 'glow', 'trail']) {
       const effect = effects[id];
       if (!effect.enabled) continue;

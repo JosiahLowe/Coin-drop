@@ -43,7 +43,24 @@ function drawKnightPose(ctx) {
     ctx.restore();
 }
 
+function batArtwork(state) {
+  return (ctx, time) => Bat.prototype.draw.call({
+    x: 0, y: 0, moveDirection: 1, state, age: time, hitTimer: 0
+  }, ctx);
+}
+
+function boostArtwork(type) {
+  return (ctx, time) => CombatPowerups.prototype.draw.call({
+    config: POWERUP_CONFIG, age: time, pickups: [{ type, x: 0, y: 0 }], knight: { shielded: false }
+  }, ctx);
+}
+
 const artworks = [
+  { id: 'bat', name: 'Flying bat', draw: batArtwork('FLUTTER') },
+  { id: 'ceiling-bat', name: 'Ceiling bat', draw: batArtwork('CEILING_CRAWL') },
+  ...Object.entries(POWERUP_CONFIG.types).map(([type, { name }]) => ({
+    id: 'boost-' + type, name, draw: boostArtwork(type)
+  })),
   { id: 'gold', name: 'Gold coin', draw: ctx => coinArtwork(ctx, { angle: 0 }) },
   { id: 'red', name: 'Red coin', draw: ctx => coinArtwork(ctx, { angle: 0, red: true }) },
   { id: 'revenge', name: 'Revenge coin', draw: ctx => coinArtwork(ctx, { angle: 0, revenge: true }) },
@@ -57,9 +74,6 @@ const artworks = [
       slime.draw(ctx, 16);
     } };
   }),
-  { id: 'bat', name: 'Bat', draw: (ctx, time) => {
-    Bat.prototype.draw.call({ x: 0, y: 0, moveDirection: 1, state: 'FLUTTER', age: time, hitTimer: 0 }, ctx);
-  } },
   ...Object.entries(LOOT_TYPES).map(([id, type]) => ({
     id, name: type.name,
     draw: ctx => drawLoot(ctx, { loot: id, x: 0, y: 0, z: 0, radius: Math.ceil(Math.hypot(type.width, type.height) / 2) })
